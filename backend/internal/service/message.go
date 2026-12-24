@@ -12,14 +12,15 @@ import (
 
 type MessageService struct {
 	messages *repository.MessageRepository
+	chats    *ChatService
 }
 
-func NewMessageService(messages *repository.MessageRepository) *MessageService {
-	return &MessageService{messages: messages}
+func NewMessageService(messages *repository.MessageRepository, chats *ChatService) *MessageService {
+	return &MessageService{messages: messages, chats: chats}
 }
 
 func (service *MessageService) GetHistory(ctx context.Context, actor models.AuthUser, chatID, limit int64, before *int64) ([]models.Message, error) {
-	if err := service.messages.CheckAccess(ctx, chatID, actor.ID); err != nil {
+	if _, err := service.chats.RequireMember(ctx, chatID, actor.ID); err != nil {
 		return nil, err
 	}
 	return service.messages.GetHistory(ctx, chatID, actor.ID, limit, before)
@@ -45,7 +46,7 @@ func (service *MessageService) Create(ctx context.Context, input schemas.CreateM
 	if err := validateMessageText(input.Text); err != nil {
 		return models.Message{}, err
 	}
-	if err := service.messages.CheckAccess(ctx, *input.ChatID, actor.ID); err != nil {
+	if _, err := service.chats.RequireMember(ctx, *input.ChatID, actor.ID); err != nil {
 		return models.Message{}, err
 	}
 	return service.messages.Create(ctx, *input.ChatID, actor.ID, *input.Text)
@@ -56,7 +57,7 @@ func (service *MessageService) checkEditAccess(ctx context.Context, messageID in
 	if err != nil {
 		return err
 	}
-	if err := service.messages.CheckAccess(ctx, message.ChatID, actor.ID); err != nil {
+	if _, err := service.chats.RequireMember(ctx, message.ChatID, actor.ID); err != nil {
 		return err
 	}
 	if message.UserID != actor.ID && actor.Privileges != 1 {

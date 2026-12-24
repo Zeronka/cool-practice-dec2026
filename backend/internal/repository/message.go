@@ -37,10 +37,6 @@ func scanMessage(row pgx.Row) (models.Message, error) {
 	return message, err
 }
 
-func (repository *MessageRepository) CheckAccess(ctx context.Context, chatID, userID int64) error {
-	return CheckChatAccess(ctx, repository.db, chatID, userID)
-}
-
 func (repository *MessageRepository) GetByID(ctx context.Context, messageID int64) (models.Message, error) {
 	query := "SELECT " + messageColumns + " FROM messages WHERE id = $1"
 	return scanMessage(repository.db.QueryRow(ctx, query, messageID))

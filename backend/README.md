@@ -32,6 +32,12 @@ go run .
 | GET | `/users?id=…` | Профиль пользователя |
 | PATCH | `/users?id=…` | Изменение профиля и пароля |
 | DELETE | `/users?id=…` | Удаление пользователя |
+| GET | `/chats` или `/chats?id=…` | Свои чаты или один чат с участниками |
+| POST | `/chats` | Создание группы или личного диалога |
+| PATCH | `/chats?id=…` | Изменение названия чата |
+| DELETE | `/chats?id=…` | Удаление чата |
+| POST | `/chats/members` | Добавление участника |
+| DELETE | `/chats/members?chat_id=…&user_id=…` | Выход или удаление участника |
 | GET | `/messages?chat_id=…` | История сообщений |
 | POST | `/messages` | Отправка сообщения |
 | PATCH | `/messages?id=…` | Изменение сообщения |
@@ -54,6 +60,16 @@ Email в общем списке видит только администрат�
 `before` — ID, до которого нужно загрузить историю. Отправитель берётся из токена.
 Редактировать и удалять сообщения могут автор или администратор, состоящие в чате.
 При изменении текста обновляется `edited_at`.
+
+Список чатов содержит `members` и `last_message`, чаты со свежими сообщениями
+идут первыми. Личный диалог между одной парой пользователей создаётся один раз.
+Добавлять участников группы может любой её участник, удалять чужих — владелец
+или администратор-участник. Владелец группы не может выйти из неё. Администратор
+может удалить любой чат, включая тот, где сам не состоит.
+
+Проверка участия в чате общая для чатов и сообщений:
+`service.ChatService.RequireMember` возвращает `404`, если чата нет, и `403`,
+если пользователь не состоит в нём.
 
 ## Структура
 
@@ -86,7 +102,7 @@ go run ./cmd/migrate -direction down
 Удаление пользователя выполняется в транзакции: удаляются его сообщения,
 участие в чатах, private-чаты с менее чем двумя участниками и чаты, которыми
 он владел. `repository.CleanupPrivateChats` используется внутри транзакции
-после удаления membership.
+после удаления membership как при удалении пользователя, так и при выходе из чата.
 
 ## Демонстрационные данные
 
@@ -128,7 +144,7 @@ docker run --rm -d --name messenger-test-db \
   -e POSTGRES_USER=messenger_test -e POSTGRES_PASSWORD=messenger_test \
   -e POSTGRES_DB=messenger_test -p 127.0.0.1:55432:5432 postgres:18-alpine
 export TEST_DATABASE_URL='postgres://messenger_test:messenger_test@localhost:55432/messenger_test?sslmode=disable'
-go test -race -v ./... -timeout 2m
+go test -race -v ./... -timeout 3m
 docker stop messenger-test-db
 ```
 
@@ -143,7 +159,7 @@ docker stop messenger-test-db
 ```bash
 export USER_API_BASE_URL='http://localhost:3000/api/v1'
 export USER_API_DATABASE_URL='postgres://messenger_test:messenger_test@localhost:55432/messenger_test?sslmode=disable'
-go test -v ./tests/integration -run '^Test(User|Message)' -timeout 2m
+go test -v ./tests/integration -run '^Test(User|Chat|Message)' -timeout 3m
 ```
 
 Обе переменные должны относиться к одному тестовому экземпляру. Тестовые

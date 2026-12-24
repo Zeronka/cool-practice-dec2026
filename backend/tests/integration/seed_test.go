@@ -36,6 +36,19 @@ func TestDemoSeed(t *testing.T) {
 			t.Fatal(err)
 		}
 		token := client.login(t, user, account.Password)
+		chats := readJSON[[]models.ChatListItem](t, client.request(t, "GET", "/chats", token, nil, 200))
+		expectedChats := 1
+		if account.Username == "demo_ivan" || account.Username == "demo_masha" {
+			expectedChats = 2
+		}
+		if len(chats) != expectedChats {
+			t.Fatal("demo user must see the prepared conversations")
+		}
+		for _, chat := range chats {
+			if chat.LastMessage == nil {
+				t.Fatal("demo conversations must have a message preview")
+			}
+		}
 		history := readJSON[[]models.Message](t, client.request(t, "GET", fmt.Sprintf("/messages?chat_id=%d", groupID), token, nil, 200))
 		if len(history) != 3 {
 			t.Fatal("every demo user must see the prepared group conversation")

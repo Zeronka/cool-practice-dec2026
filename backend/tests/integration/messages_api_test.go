@@ -203,3 +203,23 @@ func TestMessageAuthentication(t *testing.T) {
 		}
 	}
 }
+
+func TestMessageChatIntegration(t *testing.T) {
+	client := newTestClient(t)
+	owner := client.authenticatedUser(t)
+	reader := client.authenticatedUser(t)
+	chat := createChat(t, client, owner.Token, map[string]any{
+		"type":       "group",
+		"title":      "проверка переписки",
+		"member_ids": []int64{reader.ID},
+	})
+	message := client.sendMessage(t, owner, chat.ID, "последнее сообщение")
+	chats := readJSON[[]models.ChatListItem](t, client.request(t, "GET", "/chats", reader.Token, nil, 200))
+	if len(chats) != 1 || chats[0].LastMessage == nil || chats[0].LastMessage.ID != message.ID {
+		t.Fatal("sending a message must update the chat preview")
+	}
+	removeMember(t, client, reader.Token, chat.ID, reader.ID)
+	client.expectError(t, "GET", fmt.Sprintf("/messages?chat_id=%d", chat.ID), reader.Token, nil, 403, "forbidden")
+	client.request(t, "DELETE", fmt.Sprintf("/chats?id=%d", chat.ID), owner.Token, nil, 200)
+	countSQL(t, client.db, "SELECT count(*) FROM messages WHERE chat_id=$1", 0, chat.ID)
+}
