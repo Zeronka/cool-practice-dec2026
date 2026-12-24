@@ -22,7 +22,7 @@ func ErrorHandler(c fiber.Ctx, err error) error {
 	}{
 		{401, []error{exceptions.ErrUnauthorized, exceptions.ErrInvalidCredentials}},
 		{403, []error{exceptions.ErrForbidden}},
-		{404, []error{exceptions.ErrUserNotFound}},
+		{404, []error{exceptions.ErrUserNotFound, exceptions.ErrChatNotFound, exceptions.ErrMessageNotFound}},
 		{409, []error{exceptions.ErrUsernameTaken, exceptions.ErrEmailTaken}},
 	} {
 		for _, known := range group.errors {

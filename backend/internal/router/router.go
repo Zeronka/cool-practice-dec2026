@@ -32,6 +32,7 @@ func RegisterAPI(app *fiber.App, db *pgxpool.Pool, tokens *token.Manager) {
 	users := repository.NewUserRepository(db)
 	auth := service.NewAuthService(tokens, users)
 	userHandler := handlers.NewUserHandler(service.NewUserService(users, tokens))
+	messageHandler := handlers.NewMessageHandler(service.NewMessageService(repository.NewMessageRepository(db)))
 
 	api := app.Group("/api/v1")
 	api.Post("/users", middleware.OptionalAuth(auth), userHandler.Create)
@@ -41,4 +42,8 @@ func RegisterAPI(app *fiber.App, db *pgxpool.Pool, tokens *token.Manager) {
 	api.Get("/users", userHandler.Get)
 	api.Patch("/users", userHandler.Update)
 	api.Delete("/users", userHandler.Delete)
+	api.Get("/messages", messageHandler.GetHistory)
+	api.Post("/messages", messageHandler.Create)
+	api.Patch("/messages", messageHandler.Update)
+	api.Delete("/messages", messageHandler.Delete)
 }
