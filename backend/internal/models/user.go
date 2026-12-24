@@ -5,7 +5,7 @@ import "time"
 type User struct {
 	ID              int64
 	Username        string
-	PasswordHash    string
+	PasswordHash    string `json:"-"`
 	Email           string
 	RegisteredAt    time.Time
 	Privileges      int

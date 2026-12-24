@@ -174,7 +174,8 @@ func assertNoPassword(t *testing.T, document any) {
 	switch value := document.(type) {
 	case map[string]any:
 		for key, child := range value {
-			if key == "password" || key == "password_hash" {
+			name := strings.ToLower(key)
+			if name == "password" || name == "password_hash" || name == "passwordhash" {
 				t.Fatal("response exposes a password field")
 			}
 			assertNoPassword(t, child)
