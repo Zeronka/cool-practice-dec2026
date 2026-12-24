@@ -51,7 +51,7 @@ func TestAuthUsesCurrentDatabaseUser(t *testing.T) {
 	check(401)
 }
 
-// JWT проверяется модулем Артура; здесь проверяем обновление данных из БД.
+// Здесь проверяется обновление данных пользователя между запросами.
 type fixedVerifier struct{ claims schemas.TokenClaims }
 
 func (v fixedVerifier) Verify(context.Context, string) (schemas.TokenClaims, error) {

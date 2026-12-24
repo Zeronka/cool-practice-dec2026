@@ -15,6 +15,16 @@ import (
 
 type currentUserKey struct{}
 
+func OptionalAuth(authService *service.AuthService) fiber.Handler {
+	requireAuth := RequireAuth(authService)
+	return func(c fiber.Ctx) error {
+		if c.Get(fiber.HeaderAuthorization) == "" {
+			return c.Next()
+		}
+		return requireAuth(c)
+	}
+}
+
 func GetCurrentUser(c fiber.Ctx) (models.AuthUser, bool) {
 	user, ok := c.Locals(currentUserKey{}).(models.AuthUser)
 	return user, ok

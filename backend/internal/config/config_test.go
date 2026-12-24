@@ -7,6 +7,10 @@ import (
 )
 
 func TestLoad(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/messenger")
+	if got := config.Load().DatabaseURL; got != "postgres://localhost/messenger" {
+		t.Errorf("database URL = %q", got)
+	}
 	t.Setenv("PORT", "")
 	if got := config.Load().Port; got != "3000" {
 		t.Errorf("port without PORT = %q, want 3000", got)

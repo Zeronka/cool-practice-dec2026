@@ -14,6 +14,22 @@ import (
 
 const testPath = "/api/v1/test"
 
+func TestHealthRoutes(t *testing.T) {
+	app := router.New()
+	for _, path := range []string{"/health", "/api/v1/health"} {
+		response, err := app.Test(httptest.NewRequest("GET", path, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var body map[string]string
+		err = json.NewDecoder(response.Body).Decode(&body)
+		response.Body.Close()
+		if err != nil || response.StatusCode != 200 || body["status"] != "ok" {
+			t.Fatalf("health route %s returned an invalid response", path)
+		}
+	}
+}
+
 func TestRouteIsServed(t *testing.T) {
 	app := router.New()
 	app.Get(testPath, func(c fiber.Ctx) error { return c.SendString("ok") })

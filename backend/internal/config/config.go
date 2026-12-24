@@ -8,7 +8,8 @@ type Config struct {
 	Port string
 	// JWTSecret — ключ подписи JWT (JWT_SECRET); значения по умолчанию нет,
 	// длину проверяет token.New.
-	JWTSecret string
+	JWTSecret   string
+	DatabaseURL string
 }
 
 // Load читает переменные окружения. Go не читает .env сам: docker compose
@@ -18,5 +19,9 @@ func Load() Config {
 	if port == "" {
 		port = "3000"
 	}
-	return Config{Port: port, JWTSecret: os.Getenv("JWT_SECRET")}
+	return Config{
+		Port:        port,
+		JWTSecret:   os.Getenv("JWT_SECRET"),
+		DatabaseURL: os.Getenv("DATABASE_URL"),
+	}
 }

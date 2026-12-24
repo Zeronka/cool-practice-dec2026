@@ -10,8 +10,8 @@ import (
 	"cool-practice/backend/internal/schemas"
 )
 
-// TokenVerifier реализует JWT-модуль Артура. Он проверяет подпись,
-// разрешённый алгоритм и обязательный exp до возврата данных токена.
+// TokenVerifier проверяет подпись, разрешённый алгоритм и обязательный exp
+// до возврата данных токена.
 type TokenVerifier interface {
 	Verify(ctx context.Context, token string) (schemas.TokenClaims, error)
 }

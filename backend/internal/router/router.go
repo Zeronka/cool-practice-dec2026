@@ -3,9 +3,14 @@ package router
 
 import (
 	"cool-practice/backend/internal/handlers"
+	"cool-practice/backend/internal/middleware"
+	"cool-practice/backend/internal/repository"
+	"cool-practice/backend/internal/service"
+	"cool-practice/backend/internal/token"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/recover"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // New создаёт приложение: единый формат ошибок и группа /api/v1.
@@ -14,8 +19,26 @@ func New() *fiber.App {
 	// Паника обработчика становится ошибкой; её стек печатается в stderr.
 	app.Use(recover.New(recover.Config{EnableStackTrace: true}))
 
-	// Эндпоинты регистрируются на этой группе.
-	app.Group("/api/v1")
+	health := func(c fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	}
+	app.Get("/health", health)
+	app.Get("/api/v1/health", health)
 
 	return app
+}
+
+func RegisterAPI(app *fiber.App, db *pgxpool.Pool, tokens *token.Manager) {
+	users := repository.NewUserRepository(db)
+	auth := service.NewAuthService(tokens, users)
+	userHandler := handlers.NewUserHandler(service.NewUserService(users, tokens))
+
+	api := app.Group("/api/v1")
+	api.Post("/users", middleware.OptionalAuth(auth), userHandler.Create)
+	api.Post("/auth/login", userHandler.Login)
+
+	api.Use(middleware.RequireAuth(auth))
+	api.Get("/users", userHandler.Get)
+	api.Patch("/users", userHandler.Update)
+	api.Delete("/users", userHandler.Delete)
 }

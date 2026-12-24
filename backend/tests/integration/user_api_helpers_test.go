@@ -15,10 +15,15 @@ import (
 	"testing"
 	"time"
 
+	"cool-practice/backend/internal/router"
+	"cool-practice/backend/internal/token"
+
+	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const testPassword = "Test-password-123!"
+const testJWTSecret = "integration-test-signing-secret-32-bytes"
 
 type testUser struct {
 	ID           int64     `json:"id"`
@@ -54,7 +59,7 @@ func newTestClient(t *testing.T) *testClient {
 	t.Helper()
 	baseURL, database := os.Getenv("USER_API_BASE_URL"), os.Getenv("USER_API_DATABASE_URL")
 	if baseURL == "" && database == "" {
-		t.Skip("users API not configured: set USER_API_BASE_URL and USER_API_DATABASE_URL")
+		return newInProcessClient(t)
 	}
 	if baseURL == "" || database == "" {
 		t.Fatal("both USER_API_BASE_URL and USER_API_DATABASE_URL are required")
@@ -91,6 +96,31 @@ func newTestClient(t *testing.T) *testClient {
 		pool.Close()
 	})
 	return client
+}
+
+func newInProcessClient(t *testing.T) *testClient {
+	t.Helper()
+	db := newTestDatabase(t)
+	tokens, err := token.New([]byte(testJWTSecret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := router.New()
+	router.RegisterAPI(app, db, tokens)
+	return &testClient{
+		baseURL:        "http://messenger.test/api/v1",
+		db:             db,
+		usernamePrefix: "it" + strconv.FormatInt(time.Now().UnixNano(), 36),
+		httpClient:     &http.Client{Transport: appTransport{app}, Timeout: 10 * time.Second},
+	}
+}
+
+type appTransport struct {
+	app *fiber.App
+}
+
+func (transport appTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	return transport.app.Test(request, fiber.TestConfig{Timeout: 10 * time.Second, FailOnTimeout: true})
 }
 
 func (client *testClient) nextUsername() string {
